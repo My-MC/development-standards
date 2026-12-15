@@ -1,33 +1,18 @@
-# 開発標準 v1.0.0
+# Development Standards
 
-リポジトリ固有の CONTRIBUTING.md と既存の指示を優先し、矛盾があれば報告する。既存のテストやレビュー条件を緩めない。
+人とAIが同じ手順で開発するための規約です。正式な本文は `standards/`、このリポジトリの変更方法は [CONTRIBUTING.md](CONTRIBUTING.md)、変更履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
 
-## GitHub Flow
+1. [GitHub Flow](standards/github-flow.md)
+2. [Issue](standards/issue-management.md)
+3. [ブランチ](standards/branching.md)
+4. [Conventional Commits](standards/conventional-commits.md)
+5. [コミットの粒度](standards/commit-granularity.md)
+6. [Pull Request](standards/pull-requests.md)
+7. [検証](standards/testing.md)
+8. [レビュー](standards/code-review.md)
+9. [マージ](standards/merge-strategy.md)
+10. [AIへの指示](standards/ai-agents.md)
 
-1. 既存の Issue とコメント、作業ツリーを確認する。着手前に重複を避けて Issue を立て、目的・原因・対応範囲・完了条件・検証方法を記載する。別の問題は別 Issue にする。
-2. 最新の既定ブランチから `fix/123-session` のように種類と短い英語名で分岐する。既定ブランチへの直接 push・履歴の書き換えは禁止。
-3. 一つの変更が単独で説明・検証できた時点で差分を確認し、対象だけをコミットする。整形・移動・内部整理・機能変更は分け、各段階でビルドと該当テストを通す。最後にまとめたり `wip` だけで済ませたりしない。長時間作業は節目ごと、原則当日中に作業ブランチへ push。中断時は残件を Draft PR に記録し、stash だけに残さない。秘密情報は含めない。
-4. 原則一目的一PR。既定ブランチを base にし、変更点・検証結果・残件と、完了なら `Closes #123`、一部なら `Refs #123` を記載する。
-5. 最新の先頭コミットで CI とレビューを確認する。Team は原則第三者1名以上、Personal は自己レビュー可。マージ後は既定ブランチの CI と Issue を確認し、依存するPRのない作業ブランチを削除する。
-
-## Conventional Commits
-
-コミットとPRの題は `type(scope): 日本語の説明`。例: `fix(auth): 期限切れのセッションを拒否する`。範囲は必要に応じて指定する。
-
-|種類|用途|
-|---|---|
-|feat / fix|機能追加 / 不具合修正|
-|docs / style|文書 / 整形|
-|refactor / perf|内部整理 / 高速化|
-|test / build / ci|テスト / ビルド・依存関係 / CI|
-|chore / revert|保守 / 取り消し|
-
-破壊的変更は `feat(api)!: 応答形式を変更する` とし、本文に `BREAKING CHANGE:` と移行方法を書く。
-
-## マージとAI
-
-小さな修正・依存更新など途中の履歴が不要なら Squash Merge。段階を後から追う機能追加・統合は Merge Commit。Rebase Merge は使わない。AI は明示的な許可なくマージ・他PRの取り込み・設定変更をしない。サブエージェントにも同じ条件を渡し、終了時にブランチ・コミット・PR・検証結果・未完了事項を報告する。
-
-## 利用方法
+## 共通CI
 
 AGENTS.md に本規約への参照と版を記録し、`.github/workflows/policy.yml` を `pull_request`（opened, edited, synchronize, reopened）から完全なコミットSHAで呼び出す。権限は contents と pull-requests の read のみ。題・ブランチ・Issue参照・非マージコミットの形式を検査する。日本語の質、粒度、Issueの実在、マージ方式はレビューで確認する。Dependabot と Renovate のPRは手動確認。250コミットを超えるPRは分割する。更新も差分を確認してPRで行う。
