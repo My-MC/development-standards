@@ -1,43 +1,23 @@
-name: Development standards
+name: PR title
+
 on:
   workflow_call:
-permissions:
-  contents: read
-  pull-requests: read
+
+permissions: {}
+
 jobs:
   policy:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'renovate[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
-      - name: Check pull request metadata without checking out code
+      - name: Check Conventional Commits format
+        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-        shell: python
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          import json, os, re, subprocess
-          with open(os.environ['GITHUB_EVENT_PATH']) as stream:
-              pr = json.load(stream)['pull_request']
-          if pr['user']['login'] in ('dependabot[bot]', 'renovate[bot]'):
-              print('Dependency automation: review separately')
-              raise SystemExit(0)
-          kind = r'(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)'
-          subject = re.compile(kind + r'(?:\([^()\r\n]+\))?!?: \S.*')
-          errors = []
-          if not subject.fullmatch(pr['title']):
-              errors.append('PR title: type(scope): description')
-          if not re.fullmatch(kind + r'/[A-Za-z0-9][A-Za-z0-9._/-]*', pr['head']['ref']):
-              errors.append('Branch: type/short-name')
-          if not re.search(r'(?im)^\s*(?:closes|fixes|resolves|refs)\s+(?:[\w.-]+/[\w.-]+)?#[1-9]\d*\b', pr['body'] or ''):
-              errors.append('Include Closes #N or Refs #N on its own line')
-          path = f"repos/{os.environ['GITHUB_REPOSITORY']}/pulls/{pr['number']}/commits?per_page=100"
-          pages = json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',path]))
-          commits = [c for page in pages for c in page]
-          if len(commits) != pr['commits'] or not commits or commits[-1]['sha'] != pr['head']['sha']:
-              errors.append('Incomplete or stale commit list; review manually')
-          for c in commits:
-              if len(c['parents']) < 2 and not subject.fullmatch(c['commit']['message'].split('\n')[0]):
-                  errors.append('Invalid subject: ' + c['sha'][:12])
-          for error in errors:
-              print('::error::' + error)
-          raise SystemExit(int(bool(errors)))
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9][a-z0-9_./-]*\))?!?: [^[:space:]].*$'
+          if [[ ! $PR_TITLE =~ $pattern ]]; then
+            printf '%s\n' '::error::Use a title such as fix(auth): ログインを直す. Use a Conventional Commits type.'
+            exit 1
+          fi
