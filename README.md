@@ -1,34 +1,33 @@
-# Development Standards
+# 開発標準
 
-人とAIが同じ手順で開発するための規約です。正式な本文は `standards/`、このリポジトリの変更方法は [CONTRIBUTING.md](CONTRIBUTING.md)、変更履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
+個別の開発規約があればそちらを優先する。新しいツールの導入や毎回の全文読み込みは不要。
 
-1. [GitHub Flow](standards/github-flow.md)
-2. [Issue](standards/issue-management.md)
-3. [ブランチ](standards/branching.md)
-4. [Conventional Commits](standards/conventional-commits.md)
-5. [コミットの粒度](standards/commit-granularity.md)
-6. [Pull Request](standards/pull-requests.md)
-7. [検証](standards/testing.md)
-8. [レビュー](standards/code-review.md)
-9. [マージ](standards/merge-strategy.md)
-10. [AIへの指示](standards/ai-agents.md)
+## GitHub Flow
 
-## 配布と更新
+1. 新機能、不具合、要望、設計変更は着手前に既存の Issue とコメントを確認し、なければ目的・完了条件・検証方法を書く。軽微な文書修正や単純な依存更新は PR だけでもよい。
+2. 最新の既定ブランチから短命のブランチを作る。例: `fix/123-session`。既定ブランチへ直接 push せず、履歴を書き換えない。
+3. 一つの変更を説明・検証できたら差分を確認してコミットする。無関係な整形・移動・機能変更を混ぜず、各段階でビルドと該当テストを通す。長い作業は節目ごと、原則当日中に作業ブランチへ push し、中断時は残件を Draft PR に書く。秘密情報は含めない。
+4. 原則一目的につき一つの PR。変更理由、検証結果、未確認事項を記載する。関連 Issue を完了する場合は `Closes #123`、一部なら `Refs #123` とする。
+5. 最新のコミットで CI とレビューを確認する。個人開発は自己レビュー可、チームは原則第三者の確認を受ける。追加変更後は再確認する。
 
-Python 3.11 以上を使い、ここで `python3 scripts/devstd.py build` を実行するとルートのガイド、配布用文書と [共通スキル](skills/development-workflow/SKILL.md) を再生成します。`check` は生成差分があれば終了コード 1 です。スキルは対応するクライアントのスキルディレクトリへフォルダ単位で配置します。
+## Conventional Commits
 
-```sh
-# 対象の clone を指定。差分ありは 1、変更なしは 0
-python3 scripts/devstd.py sync --target ../project --profile Team
-# 次のいずれかを選択：ローカル編集のみ、または Issue 42 の Draft PR 作成
-python3 scripts/devstd.py sync --target ../project --profile Team --write
-# python3 scripts/devstd.py sync --target ../project --profile Team --pr 42
-```
+コミットと PR の題は `type(scope): 日本語の説明`。scope は任意。例: `fix(auth): 期限切れのセッションを拒否する`。
 
-個人は Personal を指定。`--pr` は gh と origin が同じリポジトリを指す専用 clone で、最新の既定ブランチから新しい `chore/` ブランチを切って使います。先に既存PRを確認し、未マージの導入PRには重ねないでください。途中で失敗した場合、再実行前にローカル差分とリモートブランチを確認します。
+|種類|用途|
+|---|---|
+|feat / fix|機能追加 / 不具合修正|
+|docs / style|文書 / 整形|
+|refactor / perf|内部整理 / 高速化|
+|test / build / ci|テスト / ビルド・依存関係 / CI|
+|chore / revert|保守 / 取り消し|
 
-同期対象は AGENTS.md、CLAUDE.md、CONTRIBUTING.md の devstd マーカー内と固定SHAの呼び出し側です。独自記述はマーカー外に置きます。旧版の既知の末尾だけを移行し、編集済み旧版や独自ワークフローは手動確認で止めます。Issue・PRテンプレートは [templates/.github](templates/.github) から必要に応じて採用し、既存のものは自動上書きしません。共通CIの更新時は呼び出しテンプレートのSHAと版コメントをレビューします。
+破壊的変更は `feat(api)!: 応答形式を変更する` とし、本文に `BREAKING CHANGE:` と移行方法を書く。
 
-## 共通CI
+## マージ
 
-AGENTS.md に本規約への参照と版を記録し、`.github/workflows/policy.yml` を `pull_request`（opened, edited, synchronize, reopened）から完全なコミットSHAで呼び出す。権限は contents と pull-requests の read のみ。題・ブランチ・Issue参照・非マージコミットの形式を検査する。日本語の質、粒度、Issueの実在、マージ方式はレビューで確認する。Dependabot と Renovate のPRは手動確認。250コミットを超えるPRは分割する。更新も差分を確認してPRで行う。
+小さな修正や依存更新は Squash Merge、途中の履歴を追いたい機能追加・統合は Merge Commit。Rebase Merge は使わない。AI は明示的な許可なくマージしない。マージ後は既定ブランチの CI と Issue を確認し、依存する PR のない作業ブランチを削除する。
+
+## 適用方法
+
+[共通CI](.github/workflows/policy.yml) は PR 題の形式だけを検査する。依存更新 Bot は対象外。既存の同等の検査があれば追加不要。呼び出す場合は `pull_request` の opened・edited・reopened・synchronize で `My-MC/development-standards/.github/workflows/policy.yml@完全なコミットSHA` を指定する。権限は不要。コミット粒度やマージ方式はレビューで判断する。
